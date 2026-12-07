@@ -21,6 +21,9 @@ applyTo: "**/*.rs,**/Cargo.toml,**/*.ps1,**/*.sh,**/Dockerfile"
   只作用于 MSVC host，`cargo zigbuild` 交叉编译不受影响（已回归验证 exit 0）。
 - **每个 Rust 项目必须自带 `[profile.fast]`**：`inherits = "release"` + `lto = false` + `codegen-units = 16` + `incremental = true`。
   缺了它 `cargo build --profile fast` 直接 `exit 101`（PekSendToMo 踩过）。实测改一个文件：**fast ≈4s / 配 rust-lld 后增量仅 1.3~1.75s vs fat LTO ≈3m10s**；`--release`（fat LTO）只给发版，不要为了“快”而长期用 dev 跑压测。
+  **★ 上面这组数字只适用于「小项目 / 已拆 crate」**：单 crate 大项目（如 HLZX.EIP，20 万行、`members = ["."]`）
+  改一行 `--profile fast` 实测 **2m24s** —— 因为 **rustc 的增量单位是 crate**，改任意 `.rs` 都要重做整个 crate 的
+  codegen + 链接。先确认自己是哪种，再决定跑哪个档；拿不准就先用 `cargo build`（dev）跑测试。
 - **先分清「下载慢」还是「编译慢」**：`cargo build -v` 看是 `Downloading` 还是 `Compiling`；只有 `Compiling` 占大头才去调 profile / 换链接器 / 换编译目标，否则白忙。
 - **保存即检查 / 自动重启**：Rust 项目装 `cargo-watch`，用 `cargo watch -x check`（或 `-x run`）代替手动重复构建。
 - **前端改动不重编后端**：Vue/Vite 项目开发期用 `vite dev`（热更新 + /api 代理）；构建产物目录（如 `wwwroot`）是独立资源、刷新页面即生效；只有后端源码变化才需要 cargo。
@@ -106,4 +109,14 @@ applyTo: "**/*.rs,**/Cargo.toml,**/*.ps1,**/*.sh,**/Dockerfile"
 - 拉新纪律：先查工作区状态（有本地改动先说明/stash）；只做快进（--ff-only）；GitHub 直连受限时按既有约定用 IP 直连（http.curloptResolve）；拉新得到的提交号写入当轮收尾台账。
 - **边界**：拉新是「读」，**不等于可以写** —— 要改别的仓库时**另问**；各自项目各自仓库处理。
 
-<!-- 版本：2026.11.12.3（content 变更请递增；本文件按 applyTo 按需加载，勿把细则塞回 "**" 版） -->
+## MVC 目录与控制器（C# 对齐 · 全项目通用）
+
+- **一个控制器一个 `.rs` 文件**：`XxxController.rs` + 类型 `XxxController`；禁止把多个控制器塞进同一文件，也禁止叫 `xxx.rs` 这种看不出是控制器的名字。
+- 目录：
+  - 区域（后台）控制器 → `Areas/{Area}/Controllers/XxxController.rs`，视图 → `Areas/{Area}/Views/{Controller}/{Action}.cshtml`；
+  - 根级（前台/非区域）控制器 → `Controllers/XxxController.rs`，视图 → `Views/{Controller}/{Action}.cshtml`。
+- Rust 模块名必须是 snake_case：用 `#[path = "XxxController.rs"] pub mod xxx_controller;` 保住 C# 文件名，
+  目录里放 `mod.rs` 统一 `pub use`；`main.rs` 挂载区域模块时路径相对 `src/`，要写 `#[path = "../Areas/{Area}/Controllers/mod.rs"]`。
+- 新建控制器时先按上面位置落文件再写路由，**不要**先塞进已有文件再拆。
+
+<!-- 版本：2026.11.22.1（content 变更请递增；本文件按 applyTo 按需加载，勿把细则塞回 "**" 版） -->
