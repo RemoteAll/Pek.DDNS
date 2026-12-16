@@ -14,3 +14,7 @@ Desktop.ini
 .idea/
 *.swp
 *.swo
+
+# ── 构建产物（可执行文件/调试符号，不进仓库） ──
+*.exe
+*.pdb

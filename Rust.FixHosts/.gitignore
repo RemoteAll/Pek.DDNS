@@ -1,2 +1,7 @@
 /target/
 src/secret.rs
+
+# 构建/发布产物（不进仓库）
+dist/
+*.exe
+*.pdb
